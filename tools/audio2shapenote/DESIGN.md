@@ -173,6 +173,12 @@ three averaged 67.1 (found 74.6 against 60.7, correct 61.2 against 59.4). **+7.1
 the classic engine stays. PROPOSED (Claude), untested: learn chord and voice-leading patterns from public-domain hymn
 scores in place of the hand-set penalties.
 
+### Real recording with the searched model (2026-11-28)
+
+Non-chord 4.5% (current 21.9%), leaps of a 6th+ 7.5% (15.7%), parts start together 66% (real hymns 96%). The owner
+says it sounds much better; G2 is not met on leaps, and the score has not been judged by them. Next, PROPOSED (Claude):
+shared rhythm across the four parts (`lab/results/README.md`).
+
 ## Build order
 
 1. `decode.py` + rules scorer + silence state, behind `--engine v2`; score in the lab with estimated timing (G1).

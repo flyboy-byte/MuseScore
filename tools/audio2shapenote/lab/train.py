@@ -4,6 +4,7 @@
 
     python3 train.py start --hours 6     # background service (or use the button in ui.py)
     python3 train.py status | stop
+    python3 train.py listen FILE         # scores of one recording: current engine and best three models
     python3 train.py smoke               # few-minute check of every step
 
 Each round trains the part model with random settings and scores it on real singers (Choral Singing Dataset, leave one
@@ -44,7 +45,7 @@ def status(**kw):
     print(kw["updated"], kw.get("phase"), kw.get("note", ""), flush=True)
 
 
-def run(hours, smoke):
+def run(hours, smoke, listen=None):
     import numpy as np
     sys.path[:0] = [str(LAB / "spikes"), str(LAB)]
     import cantoria_eval as ct
@@ -53,7 +54,8 @@ def run(hours, smoke):
     started = time.time()
     folder = OUT / "smoke" if smoke else OUT
     folder.mkdir(parents=True, exist_ok=True)
-    status(phase="preparing data (first time takes about 15 minutes)", done=False)
+    if not listen:
+        status(phase="preparing data (first time takes about 15 minutes)", done=False)
 
     songs = night.all_songs()
     base = {h["name"] for h in lab.fetch_hymns()}
@@ -133,6 +135,11 @@ def run(hours, smoke):
 
     log = folder / "trials.jsonl"
     trials = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+    if listen:  # no search: retrain the best three and write scores for one recording
+        import listen as writer
+        ranked = sorted(trials, key=lambda t: -t["score"])
+        writer.render([train(None, t["config"]) for t in ranked[:3]], predict, decode, ranked, Path(listen), ct)
+        return
     deadline = started + hours * 3600
     if not smoke and (OUT / "deadline").exists():
         deadline = float((OUT / "deadline").read_text())
@@ -227,13 +234,19 @@ def active():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["start", "run", "smoke", "status", "stop"])
+    ap.add_argument("command", choices=["start", "run", "smoke", "status", "stop", "listen"])
+    ap.add_argument("file", nargs="?")
     ap.add_argument("--hours", type=float, default=6)
     ap.add_argument("--fresh", action="store_true", help="forget earlier rounds")
     a = ap.parse_args()
     if a.command == "status":
         print(f"service: {'running' if active() else 'not running'}")
         print((OUT / "status.json").read_text() if (OUT / "status.json").exists() else "never started")
+        return 0
+    if a.command == "listen":
+        if not a.file or not (OUT / "trials.jsonl").exists():
+            sys.exit("listen needs a recording, and a finished search")
+        run(0, False, listen=Path(a.file).resolve())
         return 0
     if a.command == "stop":
         subprocess.run(["systemctl", "--user", "stop", UNIT])

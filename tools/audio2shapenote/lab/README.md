@@ -41,10 +41,12 @@ current engine; see `../DESIGN.md` for the replacement design. Do not edit `nigh
 
 ## Model search (`train.py`)
 
-`start --hours 6` · `status` · `stop` · `smoke`. Searches settings for the joint four-part model (`../DESIGN.md`),
+`start --hours 6` · `status` · `stop` · `smoke` · `listen FILE`. Searches settings for the joint four-part model (`../DESIGN.md`),
 chooses on the Choral Singing Dataset and tests the winners once on Cantoria. A systemd user service, resumable, with
 its own card in the control page. Needs both datasets in `out/datasets/` (`csd/csd.zip`, `cantoria/cantoria.zip`).
-Output: `out/train/REPORT.md` and `model.npz`. Past results: `results/README.md`.
+Output: `out/train/REPORT.md` and `model.npz`.
+`listen FILE` (about 4 min, needs a finished search) retrains the best three and writes `out/listen/current.musicxml`
+and `model.musicxml` for that recording (`spikes/listen.py`); judge them with `lab.py score`. Past results: `results/README.md`.
 
 ## Reading the numbers
 

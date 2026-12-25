@@ -18,12 +18,15 @@ The score is finished only when a listener can match it to the recording. Notes 
 5. `HANDOFF.md` if it exists. It is local and excluded from git. Check its numbers against a fresh remeasure.
 6. `tools/audio2shapenote/lab/results/README.md` — 2026-11-28 measurements. Older than the current score.
 
+For research planning, lessons from the 2026-12-24 swarm, and comparisons across male quartets, start at
+[the research guide](tools/audio2shapenote/research/README.md). Its proposed investigations leave the gates in GAPS.md unchanged.
+
 The clone is shallow (`--depth 25`, one branch, submodules at depth 1). For older history or `main`, fetch it
 explicitly (`git fetch --depth=N origin main`).
 
 ## Current state a clone can trust
 
-As of 2026-12-24 22:21 MST, the local Passed All Sorrow score has 1199 notes, sung class in the written chord on 122/148 heard beats (82.4%), Bass match 90/148, 14 real leaps, clash 4.5, and held-out hymn frames 94.05. Lyrics from the local draft are placed 218/218. The score still does not match the recording. The listen weak-measure list prints 6 measures. Whole-beat class is missing in 21 measures.
+As of 2026-12-24 22:45 MST, the local Passed All Sorrow score has 1199 notes, sung class in the written chord on 122/148 heard beats (82.4%), Bass match 90/148, 14 real leaps, clash 4.5, and held-out hymn frames 94.05. Lyrics from the local draft are placed 218/218. The score still does not match the recording. The listen weak-measure list prints 6 measures. Whole-beat class is missing in 21 measures. The last rewrite searches adopted nothing, including the doubled-part report that finished REJECTED, the timing-shift check, the agreeing-offbeat check, the G# offbeat chord check, the chord-block survey, the engine-agree survey, the Bass octave survey, and the weak-measure diagnosis. `GAPS.md` is the leave-behind.
 
 Those song files, the recording, the part-model weights, and `lab/out/` are not in git. `GAPS.md` records the numbers and the gaps. A clone cannot remeasure the song until those local files are present.
 

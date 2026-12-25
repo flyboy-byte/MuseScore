@@ -1,6 +1,6 @@
 # Audio-to-shape-note gaps
 
-Status (2026-12-24, 22:21 MST): the current Passed All Sorrow score still does not match the recording.
+Status (2026-12-24, 22:45 MST): the current Passed All Sorrow score still does not match the recording. The 22:50 hymn comparison below adds a diagnosis only. See the [research guide](research/README.md) for the next investigation.
 This file is the tracked gap list. A clone can read it. Local evening reports under `lab/out/` are gitignored.
 
 Evidence tags: **TESTED** = measured in this audit or re-read from a measurement file written the same evening · **READ** = from code or a tracked doc · **INFERRED** = reasoning, not remeasured · **REFUTED** = a report claimed it and the check disagreed.
@@ -98,7 +98,15 @@ Fourteen of those already write the downbeat class: 35, 40, 44, 59, 64, 67, 117,
 
 Beats 40 and 126 hear F# on the downbeat half, already written. The whole-beat median rounds to G. G against written F# and A is not a legal chord.
 
-Beats 68, 154, and 178 start near A or B while the whole-beat median is G. An attack-mode rewrite of Bass from F#2 to B2 was scored on the earlier 81.1% score and dropped Bass match. Do not treat that older reject as a fresh measurement of the 82.4% score, and do not adopt it without a new freeze.
+Beats 68, 154, and 178 start near B. The downbeat half then moves to A on 68 and 154, and to A# on 178. Whole-beat pyin on all three is G. Remeasured 2026-12-24 22:26: Bass F#2 to A2 on any one of those beats keeps class 122 and drops Bass match 90 to 89. Baritone C#4 to A2 on beat 68 keeps class 122 and Bass 90, and raises leaps 14 to 16. The first four attack frames are B. Basic Pitch loudest class is B. Vocal CQT loudest class is A#. The engines disagree, so pyin alone is not the match.
+
+On all nine real downbeat misses, Basic Pitch and vocal CQT disagree on the loudest class. Report names are local: `DOWNBEAT-nine.md`. The numbers above were remeasured from the score caches.
+
+Beat 43 Bass C#3 to A2 raises class to 123 and Bass to 91, and raises leaps 14 to 15. Only 3 of 17 downbeat frames are voiced. Written C#4 stays louder than A2.
+
+Beat 85 Baritone E3 to G#3 raises class to 123 and keeps leaps at 14. The half is nearly silent. Basic Pitch still prefers written E2.
+
+Beat 150 starts on D. The half median is E. Whole-beat pyin is G. Lead D4 to E4 raises leaps 14 to 15 and leaves class at 122.
 
 ### G-05. Fourteen real leaps remain, and leap-count drops have failed the heard-pitch test — TESTED
 
@@ -231,9 +239,23 @@ The evening listen command passes `--vocals vocals.wav`. `listen.py` then loads 
 
 The top of `DESIGN.md` says the decoder is now in `v2.py` and the app passes `--engine v2`. Later in the same file, the 2026-11-27 proposal still says classic stays the default until the gates pass, and the 2026-11-28 search note still says the classic engine stays. The command-line default is now `auto`: v2 when the part model is present. The app passes `--engine v2`.
 
+### G-21. The excess of short notes has no established cause — READ
+
+The local 2026-12-24 22:50 report `HYMN-eighth.md` extends G-17. It reports 722/2129 eighth notes in eight decoded hymns and 515/1998 in their reference pages. The song has 999/1199. The song's same-pitch pair share falls inside the hymn range, and pairs may cross rests. The report compares different music to the song. It gives no target duration distribution. See [the December review](research/2026-12-24-review.md) for the comparison and [R1](research/investigations.md) for how to distinguish actual articulation from added boundaries.
+
+Local `LOOP.md` records an earlier onset merge at floor 0.5 as REJECTED. Shared starts fell from 90.0 to 67.3 even though eighths fell and hymn frames stayed at 93.0. Preserve that failure. A blanket merge would risk losing real syllables.
+
+### G-22. The hymn cache unit heuristic can miss Hz values — READ
+
+The 22:50 report identifies a raw median of 78.12 Hz for Savior, Like a Shepherd Lead Us. The local `rank3_cover_probe.load_pyin` converts only when the median exceeds 80. A cache named `midi` can therefore be read in the wrong units. The reported duration comparison uses decoded notes and reference durations independently of that cached pitch array. The impact on other historical probes that consumed this cache is unknown. Trace the actual reader before relying on an affected comparison. No gate has been recalculated here.
+
+### G-23. Hymn frame coverage cannot verify attacks or releases — READ
+
+In [lab/music.py](lab/music.py), `accuracy` counts reference sounding frames with the matching part and pitch. Splitting a held pitch into adjacent notes can preserve every frame. Extra sound during reference rests is outside that denominator. The note F1 checks pitch and onset with optional part matching, without directly checking release time. Report onset, release and rest errors alongside existing gates when diagnosing rhythm. See [V1](research/investigations.md).
+
 ## Measurement traps
 
-- Hymn caches under `lab/out/audio-import-run/dev-cache/<name>/pyin.npz` store pyin Hz in the `midi` field. `rank3_cover_probe.load_pyin` converts a cache whose median is above 80. The song cache median is about 42 and must stay unconverted.
+- Hymn caches under `lab/out/audio-import-run/dev-cache/<name>/pyin.npz` store pyin Hz in the `midi` field. `rank3_cover_probe.load_pyin` converts a cache whose median is above 80. That heuristic misses some Hz arrays (G-22). The song cache median is about 42 and must stay unconverted.
 - Do not apply listen chroma lag to vocal pitch samples. `beat_seconds` are recording times.
 - Whole-beat median can smear a pitch change inside the beat. Check the downbeat half-beat before rewriting.
 - If CQT and Basic Pitch disagree, pyin alone is not the match.
@@ -272,6 +294,18 @@ These were measured and left out. A later agent should not spend a cycle repeati
 - Class rewrites that passed older numeric gates and still missed the attack: CLASS-15, CLASS-14, CLASS-far, two-part class rewrite, mixed-downbeat rewrite, attack-mode Bass rewrite.
 - Leap families already rejected on this score: pyin leap hold, heard-source leap rewrite, Bass 41.5 A2 to E3.
 - Peak-cover gate survivors from 2026-12-24 22:10.
+- Nine-downbeat rewrite search from 2026-12-24 22:24. Verdict NO RULE. On every one of those halves, Basic Pitch and vocal CQT disagree on the loudest class.
+- Doubled-part peak cover from 2026-12-24 22:24. Eight in-key moves keep the old pitch written and keep clash 4.5, Bass 90/148, class 122/148, and leaps 14. Real leaps do not fall. Not adopted.
+- `DOUBLE-peak.md` finished 2026-12-24 22:28, verdict REJECTED. Its looser freeze printed 30 survivors, including 14 off-key G3 moves. Combined apply wrote G3 on 10 halves and left leaps at 14. Held-out frames rose 94.05 to 94.08 after one It Is Well move. That hymn move was not shown safe against the printed hymn. Do not adopt the 30-row table.
+- Timing shift from 2026-12-24 22:32. Verdict NO RULE. Every written-grid shift lowers class. Pyin window -1 raises the raw count only by changing the heard set.
+- Smear-beat offbeats from 2026-12-24 22:32. Verdict NO RULE. Of the 14 whole-beat misses that already write the downbeat class, 8 offbeats already write the offbeat class. The 6 missing offbeat classes have no rewrite that both engines support.
+- Agreeing offbeat class from 2026-12-24 22:34. Verdict NO RULE. Bass beat 31 E2 to F#2 keeps the song gates and does not move hymns. Not adopted. Beats 40 and 126 hear G#2 and have no legal G# chord.
+- G# offbeat chord from 2026-12-24 22:38. Verdict NO RULE. Bass A2 to G#2 on beats 40 and 126 writes the heard pitch and raises clash 4.5 to 5.0. The legal G# rewrite keeps the song gates, and Basic Pitch does not prefer the upper G# octaves. An independent audit at 22:37 rejected the same three-beat rewrite.
+- Chord-block survey from 2026-12-24 22:41. Verdict NO RULE. 278 voiced halves, 42 missing the heard class, 4 with pyin and both engines agreeing. The only legal one-part write is Bass beat 31 E2 to F#2, already left out. Blocked halves are 40.5, 126.5, and 174.5. No agreeing downbeat. An independent audit the same minute confirmed those counts.
+- Engine-agree survey from 2026-12-24 22:41. Verdict NO RULE. Basic Pitch and CQT name the same missing class on 12 halves. Seven legal one-part writes keep class 122, Bass 90, leaps 14, and clash 4.5. They do not write a half-beat pitch that pyin and both engines all support. Hymns were not scored. Not adopted. An independent audit at 22:43 confirmed those counts.
+- Bass octave survey from 2026-12-24 22:43. Verdict NO RULE. 43 beats write the sung class and miss Bass by more than 1.5 semitones: 14 octave misses and 29 other-class misses. No one-slot rewrite kept the gates and the engine check. An independent report matched those one-slot counts. Five moves have both engines preferring the destination, and each raises leaps above 14. Rewriting the held Bass E2 on beats 115 and 116 to E3 raises Bass 90 to 92 and raises leaps 14 to 15. Not adopted.
+- Weak-measure diagnosis from 2026-12-24 22:45. Verdict NO RULE. The six listen weak measures contain 11 class-miss beats, all already on the known list. Downbeat misses: 7, 43, 68, 107. Smear beats: 44, 67, 145, 146, 169, 170. Silent downbeat: 106.
+- Bass F#2 to A2 on beats 68, 154, and 178. Bass match falls 90 to 89.
 - Whisper small. Default stays `base`.
 - Synthetic songs added only to make a metric move.
 
@@ -283,4 +317,10 @@ A clone cannot see `HANDOFF.md`, `lab/out/`, the test recording, `models/part-mo
 
 ## Next repair
 
-The next note change has to move the written parts toward the recording. Covering a missing Basic Pitch peak is the open measurement. The rewrite still has to write the pitch heard at the downbeat, keep the current gates, and leave Basic Pitch and CQT preferring the new pitch. Do not adopt a survivor that only raises whole-beat class, only drops a leap count, or only follows the whole-beat median.
+The next note change has to move the written parts toward the recording. The late searches found no rewrite to adopt: one-part peak cover, doubled-part peak cover, the nine downbeat class misses, a half-beat timing shift, the offbeats where pyin, Basic Pitch, and CQT agree, the chord-block survey, the halves where Basic Pitch and CQT agree on a missing class, the Bass octave misses, and the six listen weak measures.
+
+The next proposed work is [boundary diagnosis](research/investigations.md) on the unchanged score. This leaves pitch adoption rules intact.
+
+A later repair still has to write the pitch heard at the downbeat, keep the current gates, and leave Basic Pitch and CQT preferring the new pitch. On the nine remaining downbeat misses, those two engines currently disagree on the loudest class. Do not adopt a survivor that only raises whole-beat class, only drops a leap count, or only follows the whole-beat median.
+
+`DOUBLE-peak.md` finished at 22:28 with verdict REJECTED. Do not adopt its 30-row survivor table. The tighter parent count is eight in-key moves, and those also leave real leaps at 14. The It Is Well move, Baritone D#4 to C4, used the song key for its `in_key` flag. It Is Well is C# major, so that flag is not a hymn-key test. The move was still not shown safe against the printed hymn.

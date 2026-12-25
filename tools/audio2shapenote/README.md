@@ -2,6 +2,9 @@
 
 Turns a recording (one melody, or up to four singing parts) into **shape-note
 sheet music**. Current gaps and the audit procedure are in `GAPS.md` and `AUDIT-PROCEDURE.md`.
+For lessons from prior experiments, next investigations and comparisons across
+quartet recordings, see the [research guide](research/README.md).
+
 It is used two ways:
 
 - **Inside MuseScore** (module `src/importexport/audioimport`): *File ▸ Open* a

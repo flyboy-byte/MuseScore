@@ -66,7 +66,9 @@ Count lyric words, not `<lyric>` tags. Two words can share one note. Count engin
 
 The weak-measure list is not the class-miss list. A measure can miss the sung class and still stay off that list.
 
-Independent score gates used on 2026-12-24:
+For session coordination and cross-song comparisons see the [research guide](research/README.md). For adoption use [current gates](GAPS.md#current-gates). Class count and listen class below express the same proportion. The note count identifies the baseline.
+
+Recorded baseline on 2026-12-24:
 
 - notes 1199
 - whole-beat class 122/148
@@ -76,7 +78,7 @@ Independent score gates used on 2026-12-24:
 - listen class 82.4%
 - held-out hymn frames 94.05
 
-Load song pyin from `passed-studio.pyin.npz`. That cache is already MIDI. Hymn caches under `dev-cache/` store Hz and must be converted when the median is above 80.
+Load song pyin from `passed-studio.pyin.npz`. That cache is already MIDI. Hymn caches under `dev-cache/` can store Hz in a field named `midi`. Verify the producing code and units before comparison. Convert confirmed Hz to MIDI once and preserve unvoiced values. A median above 80 is an incomplete heuristic (G-22). If units are unresolved, flag that comparison and avoid drawing a pitch conclusion from it.
 
 Probe the current decoder with `rank3_cover_probe.decode_current`. It ends with:
 

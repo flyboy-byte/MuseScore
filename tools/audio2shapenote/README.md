@@ -1,13 +1,20 @@
 # audio2shapenote
 
 Turns a recording (one melody, or up to four singing parts) into **shape-note
-sheet music**. It is used two ways:
+sheet music**. Current gaps and the audit procedure are in `GAPS.md` and `AUDIT-PROCEDURE.md`.
+It is used two ways:
 
 - **Inside MuseScore** (module `src/importexport/audioimport`): *File ▸ Open* a
   `.wav/.mp3/.flac/.ogg/.m4a/.aif` file. MuseScore runs this engine, imports the
   result and sets every staff to a dynamic shape-note scheme (7-shape Aikin by
   default), so shapes follow the pitches when you edit.
 - **On the command line**: audio in, MusicXML out.
+- **Studio command**: `studio.py` converts a recording, prints a score card, writes
+  an `.mscz`, and opens it in MuseScore.
+- **Pipeline**: `shape-note` and `pipeline.py` run three stages. Notes come first.
+  `adjust.py` then prints clashes, leaps, and unisons, and can rewrite the key,
+  the metronome mark, or a note. `lyrics.py` transcribes the vocal stem in a
+  separate environment and places the words on the Lead.
 
 ## Install or update the engine
 
@@ -38,6 +45,7 @@ on PATH, or the `MUSESCORE_AUDIO_PYTHON` environment variable.
 |---|---|---|
 | `io/audioImport/noteheadScheme` | `shape-7-aikin` | also `shape-7-funk`, `shape-7-walker`, `shape-4`, `normal` |
 | `io/audioImport/voices` | `0` | parts to write, 1–4; 0 = detect |
+| `io/audioImport/ensemble` | `auto` | `mixed` or `male`; auto = detect |
 | `io/audioImport/timeSignature` | `auto` | or e.g. `3/4` |
 | `io/audioImport/tempo` | `0` | starting BPM, whole numbers only here (the command line takes fractions); 0 = detect |
 | `io/audioImport/pythonExecutable` | empty | Python to use; empty = auto |
@@ -49,16 +57,60 @@ The command line also works: `mscore -o song.mscz song.wav`.
 ## Command line
 
 ```
+./shape-note song.mp3                                           # notes, review, then lyrics
+.venv/bin/python pipeline.py song.mp3 --ensemble male --no-open
+.venv/bin/python studio.py song.mp3 --ensemble male --no-open   # notes only
+.venv/bin/python studio.py --app                                # MuseScore, File > Open uses this engine
+.venv/bin/python adjust.py show score.json
+.venv/bin/python adjust.py rewrite score.json --key 4 --bpm 78 -o score.adjusted.musicxml
 .venv/bin/python audio2shapenote.py song.wav                    # -> song.musicxml
 .venv/bin/python audio2shapenote.py song.wav --voices 4 --system funk --time-sig 3/4 --bpm 80
 ```
+
+`shape-note` is the usual way to convert a song. It writes the notes, prints the
+adjustment review, and, when `.lyrics-venv` is installed, places the transcribed
+words on the Lead. When Lead is silent, the word goes on the highest part that
+is sounding. The score card reports key, tempo, parts, and how the writing
+looks (chords, leaps, parts together). Those percentages describe the page. They
+do not say the notes match the recording.
 
 Options: `--system aikin|funk|walker|4shape`, `--voices 0-4`, `--ensemble auto|mixed|male`,
 `--separate auto|on|off`, `--legato BEATS`, `--time-sig auto|N/4`,
 `--pickup BEATS` (with a fixed time signature), `--key SHARPS` (negative = flats),
 `--bpm` (starting tempo, may be fractional), `--grid 1|2|4` (notes per beat),
 `--onset/--frame` (model sensitivity), `--report out.json` (summary with every note
-and its shape).
+and its shape), `--engine auto|classic|v2` (auto, the default, uses the joint
+four-part model when `models/part-model.npz` or `AUDIO2SHAPENOTE_MODEL` is present;
+otherwise classic). `--progress` prints stage lines on stderr.
+v2 writes the four parts on the shared syllable attacks, and keeps each part's pitch.
+It chooses those pitches on the half-beat grid. When the tracked pitch class is
+missing from the chord and Basic Pitch ranks that class first, v2 writes it if
+the chord, the part order, and the leaps still hold. After a leap wider than
+an octave, Bass leaves a high note that an upper part already owns. A leap
+that leaves the loudest vocal class, while the previous pitch still has that
+class, is held when the chord and the part order survive. A leaping note then
+takes a missing in-key sung class when that rewrite drops a real leap and the
+chord and the part order survive. A one-slot leap destination then joins the
+following pitch of the same part when that following pitch is within a seventh
+of the source, Basic Pitch supports it more than the destination, and the
+chord and the part order survive. A one-slot leap source then moves onto the
+destination pitch when Basic Pitch supports that destination more than the
+source, and the chord and the part order survive. When that join needs one
+other part to move so the chord stays legal, and Basic Pitch does not weaken
+either moved note, both notes move together. When the downbeat half-beat hears
+a class the chord left out, and that class is also the whole-beat class, v2
+writes it on the downbeat if Basic Pitch supports the new pitch at least as
+much as the written pitch. When a downbeat unison left that class out and the
+weaker doubled part cannot take it, the other doubled part takes it if the
+chord and the part order survive. When the downbeat Bass is more than a
+step and a half from the pitch pyin tracks on that half-beat, Bass moves
+onto that pitch if Basic Pitch does not weaken it and the chord survives.
+When that class is still missing, matches the whole-beat class, and some
+octave of it is strongly heard, Bass can still move onto the tracked pitch.
+The part model was trained on synthetic hymns and the Choral Singing Dataset
+(Cuesta et al., CC BY 4.0, https://zenodo.org/records/1286570). Cantoria was used
+only to test, and is not in the weights.
+One conversion uses 4 CPU threads by default; set `AUDIO2SHAPENOTE_THREADS` to change that.
 
 The report also says where the music is in the recording: `beat_seconds[b]` is the
 time in the audio file of beat `b` (the beats in `notes`, where beat 0 is the first
@@ -196,7 +248,15 @@ inner-voice assignments, and bar lines before relying on the shape-note draft.
 
 - Four parts at most; parts are assigned by range and voice leading, so crossing
   parts can be swapped.
-- No lyrics, dynamics, repeats, written tempo or meter changes, triplets, or compound meters (6/8).
+- Lyrics are a separate step. `lyrics.py` needs `faster-whisper` in `.lyrics-venv`.
+  Words land on the Lead note sounding at the word start, or on the highest sounding
+  part when Lead is silent. Sung words are harder than speech, so the transcript is
+  a draft and has to be checked by ear.
+  `adjust.py show` prints clashes, leaps, and, when a listen report sits beside the
+  score, the measures where the recording and the page disagree.
+  `adjust.py rewrite` can respell the key, change the metronome mark, or move, drop, and join a note
+  without running the transcription again.
+- No dynamics, repeats, written tempo or meter changes, triplets, or compound meters (6/8).
 - Gradual tempo changes are followed, but not sudden ones (a fermata or a held
   ending adds beats instead of stretching one).
 - Half time and double time can be confused: a steady 117 BPM melody came out at

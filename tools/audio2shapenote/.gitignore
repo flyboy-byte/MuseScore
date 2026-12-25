@@ -3,4 +3,5 @@ __pycache__/
 *.wav
 *.truth.json
 .venv/
+.lyrics-venv/
 models/

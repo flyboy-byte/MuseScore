@@ -42,6 +42,9 @@ public:
     int voiceCount() const override;
     void setVoiceCount(int voices) override;
 
+    std::string ensemble() const override;
+    void setEnsemble(const std::string& ensemble) override;
+
     std::string timeSignature() const override;
     void setTimeSignature(const std::string& timeSig) override;
 

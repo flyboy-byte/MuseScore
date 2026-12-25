@@ -5,7 +5,7 @@ engine and not on running things and reading output. No AI is used by any script
 
 ## Start (cheap)
 
-1. Read `out/LATEST.md` (one page). Read `out/SWEEP.md` if it exists. That is the current state.
+1. Read `../GAPS.md` and `../AUDIT-PROCEDURE.md`. `out/LATEST.md` is the older lab page. Read `out/SWEEP.md` if it exists.
 2. Do not read engine logs, MusicXML or report JSON whole. Use `show` for the measures that are wrong.
 3. After a change to the engine: `python3 lab.py run --label "what changed"`, then read the new `LATEST.md`.
 

@@ -54,18 +54,22 @@ TEST(AudioImport_Options, EngineArguments)
     AudioImportOptions o;
     o.scheme = "shape-4";
     o.voices = 4;
+    o.ensemble = "male";
     o.timeSignature = "3/4";
     o.tempo = 80;
     std::vector<std::string> a = engineArguments("e.py", "in.wav", "out.musicxml", "r.json", o);
     std::vector<std::string> expected { "e.py", "in.wav", "--output", "out.musicxml", "--report", "r.json",
-                                        "--system", "4shape", "--quiet", "--voices", "4", "--time-sig", "3/4",
-                                        "--bpm", "80" };
+                                        "--system", "4shape", "--engine", "v2", "--progress", "--quiet",
+                                        "--voices", "4", "--ensemble", "male",
+                                        "--time-sig", "3/4", "--bpm", "80" };
     EXPECT_EQ(a, expected);
 
     AudioImportOptions d; // defaults: detect everything, Aikin
     a = engineArguments("e.py", "in.wav", "o", "r", d);
-    EXPECT_EQ(a.size(), 9u);
+    EXPECT_EQ(a.size(), 12u);
     EXPECT_EQ(a[7], "aikin");
+    EXPECT_EQ(a[9], "v2");
+    EXPECT_EQ(a[10], "--progress");
 }
 
 TEST(AudioImport_Reader, Suffixes)

@@ -1,7 +1,9 @@
 # Engine v2: choose the four parts together
 
-Status (2026-11-27): **design, with feasibility experiments run, including on real singers. The design is not built into
-the engine.** Newest result (2026-11-28): model search +7.1 on new singers, short of +10 (below, and
+Status (2026-11-27): design, with feasibility experiments run, including on real singers.
+Later note (2026-12-24): a joint four-part decoder is now in `v2.py`, and the app passes `--engine v2`.
+This file is still the 2026-11-27 design note. Current gaps are in `GAPS.md`.
+Newest search result (2026-11-28): model search +7.1 on new singers, short of +10 (below, and
 `lab/results/README.md`).
 Author: Claude (every choice below is PROPOSED until Logan agrees). Owner's bar (2026-11-27): "Notes don't fly around
 the scale. And they never make a complete off chord".

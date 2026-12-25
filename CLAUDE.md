@@ -7,7 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `flyboy-byte/MuseScore`, a fork of `musescore/MuseScore`, on `feature/audio-shape-note-poc`. The fork's work is
 **recording → editable shape-note score**. Everything else is upstream MuseScore Studio (C++/Qt/QML, GPL-3.0).
 
-- Current state, open work and the test recording: `HANDOFF.md` (local, excluded from git). Read it first.
+- Current gaps and the audit procedure, tracked in git: `tools/audio2shapenote/GAPS.md` and `tools/audio2shapenote/AUDIT-PROCEDURE.md`.
+- Current state, open work and the test recording: `HANDOFF.md` (local, excluded from git). Read it first when it exists, and remeasure before trusting it.
+- Measured results from 2026-11-28: `tools/audio2shapenote/lab/results/README.md`. Newer song numbers are in `GAPS.md`.
+- `tools/audio2shapenote/DESIGN.md` is the 2026-11-27 design note. The app now passes `--engine v2`; the current decoder is `tools/audio2shapenote/v2.py`.
 - How the transcription engine works, its CLI, settings, accuracy and limits: `tools/audio2shapenote/README.md`.
 - The clone is shallow (`--depth 25`, one branch, submodules at depth 1). For older history or `main`, fetch it
   explicitly (`git fetch --depth=N origin main`).
@@ -48,14 +51,16 @@ Engine (plain scripts, no pytest; run inside `tools/audio2shapenote/`):
 ```sh
 python3 setup_engine.py                # creates .venv, installs deps, downloads the ~65 MB vocal model
 .venv/bin/python test_shapes.py        # shape logic only
-.venv/bin/python test_engine.py        # synthetic clips, must be exact
+.venv/bin/python test_engine.py        # synthetic clips, classic engine, must be exact
+.venv/bin/python test_adjust.py        # needs the local passed-studio score
+.venv/bin/python test_lyrics.py        # needs the local words and score
 .venv/bin/python test_engine.py --audio recording.mp3 --tolerance 2   # timing drift on a real file
 ```
 
 `test_engine.py` has no per-test flag; to run one check, call its function from the `__main__` block.
 
-Measured quality (accuracy on hymns with known answers, and how hymn-like the real recording comes out): read
-`tools/audio2shapenote/lab/README.md` first, and run `python3 lab.py run` there after any engine change.
+Measured quality: read `tools/audio2shapenote/GAPS.md` and `tools/audio2shapenote/AUDIT-PROCEDURE.md` first.
+The older hymn lab is `tools/audio2shapenote/lab/README.md`. After an engine change, remeasure the song gates in `GAPS.md`.
 
 Headless conversion through the real app (both variables are needed, or the app forces xcb):
 
@@ -93,16 +98,19 @@ own hard-coded extension lists in `src/project/internal/openprojectscenario.cpp`
    delegates the resulting MusicXML to the `musicxml` reader, then sets every standard staff to the shape-note
    scheme and resets per-note heads so shapes follow later edits. `audioimportoptions.*` builds the argument list
    and is unit tested.
-2. `tools/audio2shapenote/` does the transcription: vocal isolation → Basic Pitch → clean-up → one global tempo →
-   part assignment → key/meter/pickup → MusicXML. `score_review.py` is a separate compare/apply tool the app does
-   not call.
+2. `tools/audio2shapenote/` does the transcription. The app runs `audio2shapenote.py --engine v2`. Classic timing and
+   key stay in that script; `v2.py` chooses the four pitches. `pipeline.py` is the command-line path: notes, then
+   `adjust.py`, then `lyrics.py`. `listen.py` compares a recording with a rendered score. `score_review.py` is a
+   separate compare/apply tool the app does not call. If `models/part-model.npz` is missing, `--engine v2` falls back
+   to classic and still succeeds.
 
 The module's CMake installs only the engine files it lists into `<resources>/audio2shapenote/`; the AppImage job
 in `.github/workflows/check_audio_import.yml` copies its own, longer list. A new engine file needs adding to both.
 
 ## CI and contributing
 
-- `check_audio_import.yml` runs on pushes to `feature/audio-shape-note*` (and on PRs): unit tests, engine tests,
+- `check_audio_import.yml` runs on pushes to `feature/audio-shape-note*` (and on PRs): unit tests, classic engine tests,
   headless conversion with expected part and note counts, and a Linux AppImage build.
+- Those expected counts are the classic synthetic counts. They do not prove that v2, lyrics, or listen ran.
 - Anything headed upstream follows `AI_POLICY.md`: the human reviews and understands it, AI help is disclosed with
   an `Assisted-by:` trailer (not `Co-Authored-By:`), and the PR template's CLA and AI boxes apply.

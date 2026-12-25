@@ -31,6 +31,7 @@ static const Settings::Key PYTHON_KEY(MODULE, "io/audioImport/pythonExecutable")
 static const Settings::Key ENGINE_KEY(MODULE, "io/audioImport/enginePath");
 static const Settings::Key SCHEME_KEY(MODULE, "io/audioImport/noteheadScheme");
 static const Settings::Key VOICES_KEY(MODULE, "io/audioImport/voices");
+static const Settings::Key ENSEMBLE_KEY(MODULE, "io/audioImport/ensemble");
 static const Settings::Key TIMESIG_KEY(MODULE, "io/audioImport/timeSignature");
 static const Settings::Key TEMPO_KEY(MODULE, "io/audioImport/tempo");
 static const Settings::Key TIMEOUT_KEY(MODULE, "io/audioImport/timeoutSeconds");
@@ -54,6 +55,11 @@ void AudioImportConfiguration::init()
     settings()->setDefaultValue(VOICES_KEY, Val(0));
     settings()->setDescription(VOICES_KEY, "Audio import: number of vocal parts, 1-4 (0 = detect)");
     settings()->setCanBeManuallyEdited(VOICES_KEY, true, Val(0), Val(4));
+
+    settings()->setDefaultValue(ENSEMBLE_KEY, Val(std::string("auto")));
+    settings()->setDescription(ENSEMBLE_KEY,
+                               "Audio import: ensemble (auto, mixed = Treble/Alto/Tenor/Bass, male = Tenor/Lead/Baritone/Bass)");
+    settings()->setCanBeManuallyEdited(ENSEMBLE_KEY, true);
 
     settings()->setDefaultValue(TIMESIG_KEY, Val(std::string("auto")));
     settings()->setDescription(TIMESIG_KEY, "Audio import: time signature, e.g. 3/4 (auto = detect)");
@@ -106,6 +112,16 @@ int AudioImportConfiguration::voiceCount() const
 void AudioImportConfiguration::setVoiceCount(int voices)
 {
     settings()->setSharedValue(VOICES_KEY, Val(voices));
+}
+
+std::string AudioImportConfiguration::ensemble() const
+{
+    return settings()->value(ENSEMBLE_KEY).toString();
+}
+
+void AudioImportConfiguration::setEnsemble(const std::string& ensemble)
+{
+    settings()->setSharedValue(ENSEMBLE_KEY, Val(ensemble));
 }
 
 std::string AudioImportConfiguration::timeSignature() const

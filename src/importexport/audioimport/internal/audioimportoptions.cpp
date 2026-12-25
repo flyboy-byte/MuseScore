@@ -58,11 +58,17 @@ std::vector<std::string> engineArguments(const std::string& enginePath, const st
         "--output", outputPath,
         "--report", reportPath,
         "--system", engineSystemFor(schemeFromString(options.scheme)),
+        "--engine", "v2",
+        "--progress",
         "--quiet",
     };
     if (options.voices >= 1 && options.voices <= 4) {
         args.push_back("--voices");
         args.push_back(std::to_string(options.voices));
+    }
+    if (options.ensemble == "mixed" || options.ensemble == "male") {
+        args.push_back("--ensemble");
+        args.push_back(options.ensemble);
     }
     if (!options.timeSignature.empty() && options.timeSignature != "auto") {
         args.push_back("--time-sig");

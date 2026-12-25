@@ -1,9 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Offline checks of the shape-note logic (no audio/model needed). Run: python test_shapes.py"""
+import os
+
 from music21 import key
 
-from audio2shapenote import SYLLABLES_4, SYLLABLES_7, shape_degree, spell
+from audio2shapenote import SYLLABLES_4, SYLLABLES_7, parse_args, shape_degree, spell
+from separate import thread_limit
+
+assert parse_args(["song.wav"]).engine == "auto"
+
+if "AUDIO2SHAPENOTE_THREADS" not in os.environ and "OMP_NUM_THREADS" not in os.environ:
+    assert thread_limit() == 4
+else:
+    assert thread_limit() >= 1
 
 
 def syl(midi, sharps, table=SYLLABLES_7):

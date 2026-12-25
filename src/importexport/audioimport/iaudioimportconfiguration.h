@@ -50,6 +50,10 @@ public:
     virtual int voiceCount() const = 0;
     virtual void setVoiceCount(int voices) = 0;
 
+    //! "auto", "mixed" (Treble/Alto/Tenor/Bass) or "male" (Tenor/Lead/Baritone/Bass).
+    virtual std::string ensemble() const = 0;
+    virtual void setEnsemble(const std::string& ensemble) = 0;
+
     //! "auto" or an explicit time signature such as "3/4".
     virtual std::string timeSignature() const = 0;
     virtual void setTimeSignature(const std::string& timeSig) = 0;

@@ -43,7 +43,8 @@ def check(kind, voices):
         make_test_clip.main(kind, str(wav))
         truth = json.loads(wav.with_suffix(".truth.json").read_text())
         rep = Path(d) / "r.json"
-        code = engine.main([str(wav), "-o", str(Path(d) / "o.musicxml"), "--report", str(rep), "-q"])
+        code = engine.main([str(wav), "-o", str(Path(d) / "o.musicxml"), "--report", str(rep),
+                            "--engine", "classic", "-q"])
         assert code == 0, f"{kind}: engine exit {code}"
         r = json.loads(rep.read_text())
         matched, expected, actual = note_counts(truth, r)
@@ -115,7 +116,7 @@ def check_tempo_tracking():
             notes, times = tempo_clip(wav, start, end, 48)  # about 150 s
             rep = Path(d) / "r.json"
             code = engine.main([str(wav), "-o", str(Path(d) / "o.musicxml"), "--report", str(rep),
-                                "--voices", "1", "--separate", "off", "-q"])
+                                "--voices", "1", "--separate", "off", "--engine", "classic", "-q"])
             assert code == 0, f"{name}: engine exit {code}"
             r = json.loads(rep.read_text())
             got = {(n["beat"], pitch.Pitch(n["pitch"]).midi) for n in r["notes"]}
@@ -186,7 +187,7 @@ def check_score_review():
 def check_recording(path, tolerance):
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "result.musicxml"
-        args = engine.parse_args([str(path), "--separate", "off", "-o", str(out)])
+        args = engine.parse_args([str(path), "--separate", "off", "--engine", "classic", "-o", str(out)])
         report, code = engine.run(args)
         assert code == 0, f"transcription failed with exit code {code}"
         score_span = max(n["beat"] + n["beats"] for n in report["notes"]) * 60 / report["bpm"]

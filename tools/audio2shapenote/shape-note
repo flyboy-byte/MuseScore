@@ -1,0 +1,18 @@
+#!/bin/sh
+# Convert a recording to a shape-note score, or start MuseScore with this engine.
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -x "$HERE/.venv/bin/python" ]; then
+  PY="$HERE/.venv/bin/python"
+elif [ -x "$HOME/.local/share/audio2shapenote/.venv/bin/python" ]; then
+  PY="$HOME/.local/share/audio2shapenote/.venv/bin/python"
+else
+  PY=python3
+fi
+# --app only starts MuseScore. A recording runs the whole pipeline:
+# notes, then the adjustment review, then lyrics when that engine is installed.
+for arg in "$@"; do
+  if [ "$arg" = "--app" ]; then
+    exec "$PY" "$HERE/studio.py" "$@"
+  fi
+done
+exec "$PY" "$HERE/pipeline.py" "$@"

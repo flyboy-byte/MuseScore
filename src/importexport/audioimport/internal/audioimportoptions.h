@@ -29,6 +29,7 @@ namespace mu::iex::audioimport {
 struct AudioImportOptions {
     std::string scheme = "shape-7-aikin"; // as stored in settings / .mscx
     int voices = 0;                        // 0 = detect
+    std::string ensemble = "auto";         // auto, mixed, male
     std::string timeSignature = "auto";
     int tempo = 0;                         // 0 = detect
 };

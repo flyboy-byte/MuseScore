@@ -20,10 +20,14 @@
  */
 #include "notationaudioreader.h"
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
@@ -126,6 +130,7 @@ muse::Ret NotationAudioReader::read(MasterScore* score, const io::path_t& path, 
     AudioImportOptions opts;
     opts.scheme = configuration()->noteheadScheme();
     opts.voices = configuration()->voiceCount();
+    opts.ensemble = configuration()->ensemble();
     opts.timeSignature = configuration()->timeSignature();
     opts.tempo = configuration()->tempo();
 
@@ -141,6 +146,18 @@ muse::Ret NotationAudioReader::read(MasterScore* score, const io::path_t& path, 
 
     QProcess process;
     process.setProcessChannelMode(QProcess::SeparateChannels);
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    if (!env.contains("AUDIO2SHAPENOTE_THREADS")) {
+        env.insert("AUDIO2SHAPENOTE_THREADS", "4");
+    }
+    const QString threads = env.value("AUDIO2SHAPENOTE_THREADS");
+    for (const char* key : { "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                             "NUMEXPR_NUM_THREADS", "NUMBA_NUM_THREADS" }) {
+        if (!env.contains(key)) {
+            env.insert(key, threads);
+        }
+    }
+    process.setProcessEnvironment(env);
     process.start(QString::fromStdString(python), qargs);
     if (!process.waitForStarted(15000)) {
         return make_ret(Ret::Code::NotSupported,
@@ -149,13 +166,30 @@ muse::Ret NotationAudioReader::read(MasterScore* score, const io::path_t& path, 
     }
 
     const int timeoutMs = std::max(10, configuration()->timeoutSeconds()) * 1000;
-    if (!process.waitForFinished(timeoutMs)) {
-        process.kill();
-        process.waitForFinished(3000);
-        return make_ret(Ret::Code::UnknownError, std::string("Audio transcription timed out."));
+    QElapsedTimer timer;
+    timer.start();
+    QByteArray stderrBytes;
+    // Drain the pipe while the engine runs, and keep the window alive.
+    // A full conversion takes minutes; waitForFinished alone freezes the app.
+    while (!process.waitForFinished(200)) {
+        stderrBytes += process.readAllStandardError();
+        process.readAllStandardOutput();
+        if (timer.elapsed() > timeoutMs) {
+            process.kill();
+            process.waitForFinished(3000);
+            return make_ret(Ret::Code::UnknownError, std::string("Audio transcription timed out."));
+        }
+        if (QCoreApplication::instance()) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        }
     }
-
-    const QString stderrText = QString::fromUtf8(process.readAllStandardError()).trimmed();
+    stderrBytes += process.readAllStandardError();
+    const QString stderrText = QString::fromUtf8(stderrBytes).trimmed();
+    for (const QString& line : stderrText.split('\n')) {
+        if (line.startsWith("progress ")) {
+            LOGI() << "audio import: " << line;
+        }
+    }
     if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
         LOGE() << "audio import engine failed: " << stderrText;
         std::string msg = engineErrorMessage(process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1);

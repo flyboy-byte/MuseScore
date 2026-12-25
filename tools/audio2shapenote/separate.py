@@ -9,9 +9,34 @@ Removes guitar, banjo, mandolin, bass, etc. so the transcriber only hears singin
 The model (about 65 MB) is downloaded once to the engine's model folder by
 setup_engine.py, or on first use.
 """
+import os
 import sys
 import urllib.request
 from pathlib import Path
+
+
+def thread_limit():
+    """CPU threads for one conversion. Default 4 so a desktop stays usable."""
+    for key in ("AUDIO2SHAPENOTE_THREADS", "OMP_NUM_THREADS"):
+        raw = os.environ.get(key)
+        if not raw:
+            continue
+        try:
+            return max(1, int(raw))
+        except ValueError:
+            continue
+    return 4
+
+
+def apply_thread_env():
+    n = str(thread_limit())
+    os.environ.setdefault("AUDIO2SHAPENOTE_THREADS", n)
+    for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                "NUMEXPR_NUM_THREADS", "NUMBA_NUM_THREADS"):
+        os.environ.setdefault(key, n)
+
+
+apply_thread_env()
 
 import numpy as np
 
@@ -81,10 +106,19 @@ def _istft(S, length):
     return np.stack([librosa.istft(c, hop_length=HOP, window="hann", center=True, length=length) for c in S])
 
 
-def separate_vocals(audio_path, threads=0):
+def onnx_session(model_path, threads=None):
+    import onnxruntime as ort
+
+    n = thread_limit() if threads is None else max(1, int(threads))
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = n
+    opts.inter_op_num_threads = 1
+    return ort.InferenceSession(str(model_path), opts, providers=["CPUExecutionProvider"])
+
+
+def separate_vocals(audio_path, threads=None):
     """Return (vocals, sr) as a stereo float32 array (2, n) at 44.1 kHz."""
     import librosa
-    import onnxruntime as ort
 
     mix, _ = librosa.load(str(audio_path), sr=SR, mono=False)
     if mix.ndim == 1:
@@ -92,10 +126,7 @@ def separate_vocals(audio_path, threads=0):
     mix = mix[:2].astype(np.float32)
     n = mix.shape[1]
 
-    opts = ort.SessionOptions()
-    if threads:
-        opts.intra_op_num_threads = threads
-    sess = ort.InferenceSession(str(ensure_model()), opts, providers=["CPUExecutionProvider"])
+    sess = onnx_session(ensure_model(), threads)
     inp = sess.get_inputs()[0].name
 
     trim = N_FFT // 2

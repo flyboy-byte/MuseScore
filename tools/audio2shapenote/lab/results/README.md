@@ -2,6 +2,9 @@
 
 Saved copies of long runs (everything else a run writes stays in `../out/`, which git ignores). Newest first.
 
+Later note (2026-12-24): this log stops at 2026-11-28. The current song score, gates, and open gaps are in
+`../../GAPS.md`. The engine now has a v2 decoder in `../../v2.py`.
+
 ## 2026-11-28 model on the real recording: sounds much better, rhythm not shared
 
 `train.py listen FILE`, best three models averaged, against the current engine on the real men's song:
@@ -37,7 +40,7 @@ the reason. The leap target in `../../DESIGN.md` (G2, under 5%) is not met eithe
 | best model | 73.4 | 60.4 | 66.1 |
 | best three averaged | 74.6 | 61.2 | 67.1 |
 
-Gate was +10 over the current engine; got +7.1. The engine is unchanged. Do not rerun the search to get past the gate:
+Gate was +10 over the current engine; got +7.1. Do not rerun the search to get past the gate:
 each run looks at Cantoria again. The real men's recording was measured afterwards (section above).
 The trained weights stay local (`../out/train/model.npz`); rebuild them with `train.py`.
 

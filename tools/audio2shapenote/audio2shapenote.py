@@ -23,10 +23,15 @@ import argparse
 import itertools
 import json
 import math
+import os
 import sys
 import tempfile
 import traceback
 from pathlib import Path
+
+# Cap BLAS/OpenMP before numpy loads. ONNX sessions are capped separately.
+from separate import apply_thread_env, thread_limit
+apply_thread_env()
 
 import numpy as np
 
@@ -79,15 +84,33 @@ def transcribe(audio_path, onset=0.5, frame=0.3, min_ms=110.0, polyphonic=False)
         raise MissingDependency(f"basic-pitch is not installed ({e})")
 
     onnx = Path(ICASSP_2022_MODEL_PATH).parent / "nmp.onnx"
-    model = Model(onnx if onnx.exists() else ICASSP_2022_MODEL_PATH)
-    _, _, events = predict(
-        str(audio_path), model,
-        onset_threshold=onset, frame_threshold=frame,
-        minimum_note_length=min_ms,
-        # melodia trick helps single lines but deletes inner voices of chords
-        melodia_trick=not polyphonic,
-        minimum_frequency=60.0, maximum_frequency=1200.0,
-    )
+    # Basic Pitch opens ONNX with every core unless the session is given a cap.
+    import onnxruntime as ort
+    original_session = ort.InferenceSession
+    n = thread_limit()
+
+    def capped_session(path, sess_options=None, *args, **kwargs):
+        if sess_options is None:
+            sess_options = ort.SessionOptions()
+        if not sess_options.intra_op_num_threads:
+            sess_options.intra_op_num_threads = n
+        if not sess_options.inter_op_num_threads:
+            sess_options.inter_op_num_threads = 1
+        return original_session(path, sess_options, *args, **kwargs)
+
+    ort.InferenceSession = capped_session
+    try:
+        model = Model(onnx if onnx.exists() else ICASSP_2022_MODEL_PATH)
+        _, _, events = predict(
+            str(audio_path), model,
+            onset_threshold=onset, frame_threshold=frame,
+            minimum_note_length=min_ms,
+            # melodia trick helps single lines but deletes inner voices of chords
+            melodia_trick=not polyphonic,
+            minimum_frequency=60.0, maximum_frequency=1200.0,
+        )
+    finally:
+        ort.InferenceSession = original_session
     return [(float(s), float(e), int(p), float(a)) for s, e, p, a, _ in events]
 
 
@@ -638,6 +661,23 @@ def run(a):
         return transcribe_score(a, Path(temp_dir))
 
 
+def progress(a, step, total, text):
+    if getattr(a, "progress", False) or not a.quiet:
+        print(f"progress {step}/{total} {text}", file=sys.stderr, flush=True)
+
+
+def wants_v2(a):
+    if a.engine == "classic":
+        return False
+    if a.engine == "v2":
+        return True
+    try:
+        from v2 import find_model
+        return find_model() is not None
+    except Exception:
+        return False
+
+
 def transcribe_score(a, temp_dir):
     audio = Path(a.audio)
     if not audio.exists():
@@ -646,6 +686,7 @@ def transcribe_score(a, temp_dir):
 
     source = audio
     separated = False
+    progress(a, 1, 6, "reading the recording")
     if a.separate != "off":
         try:
             import soundfile as sf
@@ -661,6 +702,10 @@ def transcribe_score(a, temp_dir):
             if a.separate == "on" or 0.3 <= ratio <= 0.98:
                 source = temp_dir / "vocals.wav"
                 sf.write(str(source), voc.T, sr)
+                if getattr(a, "keep_vocals", None):
+                    kept = Path(a.keep_vocals)
+                    kept.parent.mkdir(parents=True, exist_ok=True)
+                    sf.write(str(kept), voc.T, sr)
                 separated = True
             else:
                 print(f"note: vocal separation not used (vocals/mix level {ratio:.2f})", file=sys.stderr)
@@ -671,6 +716,7 @@ def transcribe_score(a, temp_dir):
 
     voices_req = a.voices
     poly = voices_req != 1
+    progress(a, 2, 6, "finding notes")
     ev = transcribe(source, a.onset, a.frame, a.min_ms, polyphonic=poly)
     ev = merge_fragments(ev, detect_onsets(source))
     ev = drop_slivers(ev)
@@ -687,6 +733,7 @@ def transcribe_score(a, temp_dir):
         return None, 3
     ev.sort()
     t0 = ev[0][0]
+    progress(a, 3, 6, "setting the tempo")
     start_bpm = a.bpm or estimate_bpm(source, ev, a.grid)
     starts = cluster_times([s for s, *_ in ev])
     clock, tempo_model, steady_bpm, misfits = choose_clock(starts, start_bpm, a.grid)
@@ -697,7 +744,9 @@ def transcribe_score(a, temp_dir):
         round(60.0 * float(clock(starts[-1]) - clock(starts[0])) / a.grid / span, 1)
     n_voices = auto_voice_count(q) if voices_req == 0 else voices_req
     voice_set = sets[n_voices]
+    progress(a, 4, 6, "assigning parts")
     voices = assign_voices(q, n_voices, voice_set, legato=a.grid * a.legato)
+    engine_used = "classic"
 
     weights = [(p, du / a.grid) for v in voices for _, du, p in v]
     key_obj = pick_key(weights) if a.key is None else None
@@ -708,6 +757,28 @@ def transcribe_score(a, temp_dir):
     else:
         beats, pickup = int(a.time_sig.split("/")[0]), round(a.pickup * a.grid)
 
+    if wants_v2(a):
+        if n_voices != 4:
+            if a.engine == "v2":
+                print("note: v2 needs four parts; keeping the classic assignment", file=sys.stderr)
+        else:
+            try:
+                from v2 import decode_voices, find_model
+                if find_model() is None:
+                    print("warning: v2 weights missing; keeping the classic assignment", file=sys.stderr)
+                else:
+                    progress(a, 5, 6, "writing the four parts")
+                    beat_seconds = [float(s) for s in clock.seconds(
+                        np.arange(0, max(su + du for su, du, *_ in q) // a.grid + 2) * a.grid)]
+                    voices, model_path = decode_voices(source, sharps, beat_seconds, a.grid,
+                                                       legato_slots=max(0, round(a.grid * a.legato)))
+                    engine_used = "v2"
+                    if not a.quiet:
+                        print(f"v2 model {model_path}", file=sys.stderr)
+            except Exception as e:
+                print(f"warning: v2 failed ({e}); keeping the classic assignment", file=sys.stderr)
+
+    progress(a, 6, 6, "writing the score")
     score, report = build_score(voices, voice_set, bpm, beats, pickup, a.grid,
                                 sharps, a.system, a.title or audio.stem)
     score.write("musicxml", fp=str(out))
@@ -716,7 +787,7 @@ def transcribe_score(a, temp_dir):
         "bpm": bpm, "key": f"{key_obj.tonic.name} {key_obj.mode}" if a.key is None else None,
         "sharps": sharps,
         "time_signature": f"{beats}/4", "pickup_beats": pickup / a.grid, "system": a.system,
-        "ensemble": ensemble, "separated": separated,
+        "ensemble": ensemble, "separated": separated, "engine": engine_used,
         "audio_event_span_seconds": max(end for _, end, _, _ in ev) - t0,
         # where the music is in the recording: beat b of "notes" (b = 0 is the first
         # note) starts at beat_seconds[b] seconds into the audio file
@@ -755,6 +826,12 @@ def parse_args(argv):
     ap.add_argument("--min-ms", type=float, default=110.0)
     ap.add_argument("--title")
     ap.add_argument("--report", help="write a JSON summary here")
+    ap.add_argument("--keep-vocals", help="also write the isolated vocal stem here")
+    ap.add_argument("--engine", choices=["auto", "classic", "v2"], default="auto",
+                    help="auto = v2 when the four-part model is present (default); "
+                         "classic = note pipeline; v2 = joint four-part model")
+    ap.add_argument("--progress", action="store_true",
+                    help="print progress lines on stderr, even with --quiet")
     ap.add_argument("-q", "--quiet", action="store_true")
     a = ap.parse_args(argv)
     if a.bpm is not None and not (math.isfinite(a.bpm) and a.bpm > 0):

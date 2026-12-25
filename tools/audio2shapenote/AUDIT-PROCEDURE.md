@@ -60,7 +60,11 @@ cmp lab/out/audio-import-run/passed-studio.json lab/out/audio-import-run/passed-
   --vocals lab/out/audio-import-run/vocals.wav
 ```
 
-Count lyric words, not `<lyric>` tags. Two words can share one note.
+Count lyric words, not `<lyric>` tags. Two words can share one note. Count engine notes from the JSON. The current MusicXML has more noteheads than the JSON because ties split notes.
+
+`adjust.py show` reprints the newest listen sidecar. It does not rerun `listen.py`. If the printed listen line is the audit evidence, rerun `listen.py` and say whether `--vocals` was passed. With `--vocals`, chroma is the vocal stem against the score audio.
+
+The weak-measure list is not the class-miss list. A measure can miss the sung class and still stay off that list.
 
 Independent score gates used on 2026-12-24:
 
@@ -139,6 +143,9 @@ Ask these before calling a cycle done:
 7. Can a clone see the evidence I am citing?
 8. Does File > Open do what the README says `shape-note` does?
 9. Did a page-card improvement get reported as a match to the song?
-10. Is the finished state still open?
+10. Did I treat the weak-measure list as the full set of class misses?
+11. Did I count JSON notes or MusicXML noteheads?
+12. Did the listen line come from a fresh `listen.py` run or from a sidecar file?
+13. Is the finished state still open?
 
 If item 1 of the finished state in `GAPS.md` is still false, the work is not finished.

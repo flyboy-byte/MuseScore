@@ -23,7 +23,7 @@ explicitly (`git fetch --depth=N origin main`).
 
 ## Current state a clone can trust
 
-As of 2026-12-24 22:15 MST, the local Passed All Sorrow score has 1199 notes, sung class in the written chord on 122/148 heard beats (82.4%), Bass match 90/148, 14 real leaps, clash 4.5, and held-out hymn frames 94.05. Lyrics from the local draft are placed 218/218. The score still does not match the recording.
+As of 2026-12-24 22:21 MST, the local Passed All Sorrow score has 1199 notes, sung class in the written chord on 122/148 heard beats (82.4%), Bass match 90/148, 14 real leaps, clash 4.5, and held-out hymn frames 94.05. Lyrics from the local draft are placed 218/218. The score still does not match the recording. The listen weak-measure list prints 6 measures. Whole-beat class is missing in 21 measures.
 
 Those song files, the recording, the part-model weights, and `lab/out/` are not in git. `GAPS.md` records the numbers and the gaps. A clone cannot remeasure the song until those local files are present.
 
@@ -36,6 +36,9 @@ Those song files, the recording, the part-model weights, and `lab/out/` are not 
 - `--engine v2` falls back to classic when `models/part-model.npz` is missing, and the conversion still succeeds. Read the report `engine` field.
 - Class-in-chord is not a four-part match. Pyin on the test song follows one line, usually Bass.
 - Count lyric words, not `<lyric>` tags.
+- Count engine notes from the JSON report. MusicXML noteheads include ties.
+- The listen weak-measure list is not the list of class misses.
+- `adjust.py show` reprints a sidecar listen file. It does not rerun `listen.py`.
 - A leap-count drop is not a match if Basic Pitch still prefers the written pitch.
 - Do not rerun rejected repairs listed in `GAPS.md` unless the score has changed.
 - Do not paste copyrighted lyrics into the repo.

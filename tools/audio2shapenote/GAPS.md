@@ -1,6 +1,6 @@
 # Audio-to-shape-note gaps
 
-Status (2026-12-24, 22:15 MST): the current Passed All Sorrow score still does not match the recording.
+Status (2026-12-24, 22:21 MST): the current Passed All Sorrow score still does not match the recording.
 This file is the tracked gap list. A clone can read it. Local evening reports under `lab/out/` are gitignored.
 
 Evidence tags: **TESTED** = measured in this audit or re-read from a measurement file written the same evening · **READ** = from code or a tracked doc · **INFERRED** = reasoning, not remeasured · **REFUTED** = a report claimed it and the check disagreed.
@@ -15,7 +15,7 @@ The work is finished only when all of these are true:
 
 Item 1 is open. Sung pitch class is in the written chord on 122/148 heard beats (82.4%).
 
-## Current score, remeasured 2026-12-24 22:14
+## Current score, remeasured 2026-12-24 22:14, with a follow-up audit at 22:21
 
 These numbers are from the local score `lab/out/audio-import-run/passed-studio.json`. That file is gitignored. A clone cannot remeasure the song unless the recording and the local caches are present.
 
@@ -29,17 +29,30 @@ These numbers are from the local score `lab/out/audio-import-run/passed-studio.j
 | Clash | 4.5 | TESTED |
 | Held-out hymn frames, current decoder | 94.05, part F1 90.31 | TESTED |
 | Listen class | 82.4% of 148 heard beats | TESTED |
-| Listen lag and chroma | lag -50 frames, chroma 0.824 | TESTED |
+| Listen lag and chroma | lag -50 frames, chroma 0.824, vocal stem against the score audio | TESTED |
 | Written part within 1.5 semitones | Tenor 0.0%, Lead 2.7%, Baritone 11.5%, Bass 60.8% | TESTED |
 | Pyin median on the vocal stem | 42.08 MIDI; listen text reports 40.5 | TESTED |
 | Lyrics | 218/218 words: 203 Lead, 11 Tenor, 4 Baritone | TESTED |
-| Lyric tags on the promoted MusicXML | 203 `<lyric>` tags; 13 notes carry two or more words | TESTED |
+| Lyric tags | 203 on `passed-studio.lyrics.musicxml`; `passed-studio.musicxml` has 0 lyric tags | TESTED |
 | Weak listen measures | m.11, m.43, m.37, m.27, m.17, m.2 | TESTED |
+| Measures with a whole-beat class miss | 21; the weak-measure list prints 6 of them | TESTED |
+| JSON notes vs MusicXML noteheads | 1199 notes; MusicXML and the `.mscz` have 1221 noteheads and 44 tie tags | TESTED |
+| Eighth notes | 999/1199 (83.3%) | TESTED |
+| Adjacent same-pitch notes | 579/1195 consecutive same-voice pairs (48.5%) | TESTED |
+| Clash half-beats | 17; first at beat 27.0, measure 7. Clash 4.5 is duration-weighted | TESTED |
+| Lead silent | 27/392 half-beats | TESTED |
+| Lead=Baritone unison | 86 half-beats | TESTED |
+| Off-key notes | 15 (1.3%) | TESTED |
+| Rare-only chords | 20 half-beats pass `is_chord` only through the rare shapes | TESTED |
+| Offbeat class | 113/138 second-half windows, from the song pyin cache | TESTED |
+| Measure 19 window chroma | 0.907; class miss 0/3 heard beats | TESTED |
 | Page card | not a chord 4.5%, outside the key 1.3%, leaps of a 6th+ 1.2%, all parts 90.3%, together 89.7% | TESTED |
 | `passed-studio.*` identical to `passed-octave.*` | json, musicxml, mscz, mp3, lyrics, listen | TESTED |
 | Pipeline tests | `test_shapes.py` ok; `test_adjust.py` ok; `test_lyrics.py` 218/218 | TESTED |
 
-`passed-studio.json` still names `passed-octave.musicxml` in its `output` field. The two JSON files are otherwise the current score.
+The 22:14 rows are the score card, listen, lyrics, and pipeline tests. The 22:21 rows are the follow-up audit: class-miss measures, MusicXML noteheads, eighth notes, repeated pitches, clash half-beats, Lead silence, unisons, off-key notes, rare chords, offbeat class, and measure 19 chroma. Offbeat class used `passed-studio.pyin.npz`. That cache's whole-beat class is also 122/148.
+
+`passed-studio.json` still names `passed-octave.musicxml` in its `output` field. The `.mscz` contains `passed-octave.mscx`. The two JSON files are otherwise the current score. Count engine notes from the JSON. MusicXML pitch count includes tied continuations.
 
 Listen disagreements, from the local listen text:
 
@@ -91,7 +104,7 @@ Beats 68, 154, and 178 start near A or B while the whole-beat median is G. An at
 
 A real leap is a consecutive pitch change of 8 or more semitones, with a gap of at most 4 half-beat slots.
 
-The 14 leaps are Tenor 115, Baritone 59.5, 142, 145.5, 169.5, and Bass 41.5, 71, 77, 133.5, 134.5, 157, 158.5, 185, 191.
+The 14 leaps, named by the source-note beat, are Tenor 115, Baritone 59.5, 142, 145.5, 169.5, and Bass 41.5, 71, 77, 133.5, 134.5, 157, 158.5, 185, 191. `adjust.py show` prints the destination beat of the same leaps: Tenor 118, Baritone 60.5, 142.5, 146, 170, and Bass 42.5, 72, 77.5, 134, 135, 158, 159, 185.5, 192. Both lists are the same 14 leaps.
 
 A heard-source rewrite would drop leaps 14 to 12, but Basic Pitch still prefers the written Baritone pitches. Not adopted.
 
@@ -107,13 +120,15 @@ The listen check's closest part is Bass. Tenor and Lead almost never sit within 
 
 `test_lyrics.py` placed 218 of 218 words from the local Whisper base draft. Counting `<lyric>` tags gives 203 and looks like missing words. Count words inside the lyric text.
 
-The published lyric text differs from the Whisper draft. Do not paste the copyrighted lyric into the repo. Whisper small produced 170 words and was not adopted. `setup_engine.py` does not create `.lyrics-venv` or install faster-whisper.
+The published lyric text differs from the Whisper draft. Do not paste the copyrighted lyric into the repo. Whisper small produced 170 words and was not adopted. `setup_engine.py` does not create `.lyrics-venv` or install faster-whisper. No tracked script creates that environment.
+
+The base draft has 218 words. Three of those words have zero duration: starts 30.76, 32.38, and 109.26. One word starts at 0.78 s, before the first note at 1.277 s. Placement still reports 218/218. A placed word is not evidence that the draft time is a sung syllable.
 
 ### G-08. File > Open writes notes only — READ
 
 `NotationAudioReader` runs `audio2shapenote.py` with `--engine v2`. It does not run `pipeline.py`, `adjust.py`, `lyrics.py`, or `listen.py`. The report is written into a `QTemporaryDir` and deleted after MusicXML import. A score saved from MuseScore has no link back to the recording.
 
-The command-line path `shape-note` does run the three stages. That is a different entry point from File > Open.
+The command-line path `shape-note` does run the three stages. That is a different entry point from File > Open. `pipeline.py` never calls `listen.py`. `adjust.py show` reprints the newest sidecar among `.listen.json`, `.listen.fixed.json`, and `.listen.window.json`. It does not rerun `listen.py`. On 2026-12-24 22:20 the newest sidecar was `passed-studio.listen.fixed.json`, and `adjust.py show` printed 82.4%. `passed-studio.listen.window.txt` is stale: 78.4%, lag -49, chroma 0.825.
 
 ### G-09. A clone or a packaged app cannot run the v2 score that this machine measured — TESTED
 
@@ -133,13 +148,17 @@ CI still expects chorale 32 notes. That expectation matches the classic fallback
 
 HANDOFF's older note that a chorale open wrote 35 notes is not the current v2 count. Current v2 chorale is 33 notes. REFUTED as a current number.
 
-The part model was trained on synthetic hymns and the Choral Singing Dataset (CC BY 4.0). Cantoria is CC BY-NC and was used only to test. Do not train shipped weights on Cantoria. The 2026-11-28 Cantoria gate was +10; the search got +7.1. Putting v2 in the app overrides that gate. That override is in the uncommitted reader (`--engine v2`) and is not recorded as an owner decision in a tracked file.
+The part model was trained on synthetic hymns and the Choral Singing Dataset (CC BY 4.0). Cantoria is CC BY-NC and was used only to test. Do not train shipped weights on Cantoria. The 2026-11-28 Cantoria gate was +10; the search got +7.1. Putting v2 in the app overrides that gate. The reader change is in commit `26cfa391`. The override is still not recorded as an owner decision in a tracked file.
+
+On this machine, `~/.local/share/audio2shapenote/` holds a `.venv` and the vocal ONNX only. It has no engine scripts and no `part-model.npz`. MuseScore preferences point `audioImport/enginePath` and `audioImport/pythonExecutable` at this checkout. A user-folder install from `setup_engine.py --user` does not place the v2 weights.
 
 ### G-10. CI does not test the current engine path — READ
 
 `check_audio_import.yml` runs `test_shapes.py` and `test_engine.py`. `test_engine.py` passes `--engine classic`. Headless conversion uses the app, which now passes `--engine v2`, then falls back to classic when weights are absent. Expected counts remain melody 12 notes and chorale 32 notes.
 
 CI does not run `test_adjust.py`, `test_lyrics.py`, `pipeline.py`, `studio.py`, or `listen.py`. Engine tests import the checkout under `tools/audio2shapenote/`. The app conversion uses the installed copy. A missing install file can fall back to classic and still meet the classic note count.
+
+The CI direct engine call passes no `--engine` flag, so the command-line default `auto` applies. `auto` uses v2 only when the part model is present. The expected chorale count is 32, the classic count. If weights were present, that same call could write the v2 count, 33, and fail the classic expectation.
 
 ### G-11. Adjustment and lyric tests need local fixtures — READ
 
@@ -149,9 +168,13 @@ CI does not run `test_adjust.py`, `test_lyrics.py`, `pipeline.py`, `studio.py`, 
 
 CMake installs `audio2shapenote.py`, `separate.py`, `v2.py`, `studio.py`, `adjust.py`, `lyrics.py`, `pipeline.py`, `setup_engine.py`, and `requirements.txt`. The AppImage job copies those plus README and the older tests. Neither list includes `listen.py` or `shape-note`.
 
+The AppImage `HOW_TO_RUN.txt` tells a user to run `setup_engine.py --user` and open a recording. It does not say that v2 needs `part-model.npz`, that File > Open skips lyrics, or that `shape-note` is a separate command-line path.
+
 ### G-13. The installed AppImage on this machine is the 2026-11-26 build — TESTED
 
 Path: `/home/logan/Applications/MuseScore-Studio-5.0.0.261126171-x86_64_d8bd2f5c13dc01060e018fd0045fbcd9.AppImage`, mtime 2026-11-26. This checkout's reader now drains the engine, keeps the window alive, caps threads at 4, and passes `--engine v2` and `--progress`. Those reader changes need a rebuild before File > Open uses them. This AppImage has only the xcb Qt plugin. Forcing `QT_QPA_PLATFORM=offscreen` fails. Render with `xvfb-run` and `APPIMAGE_EXTRACT_AND_RUN=1`.
+
+There is no local `build.install/` tree and no local `mscore` binary. Headless conversion on this machine uses the 2026-11-26 AppImage.
 
 ### G-14. Tracked orientation docs lagged the engine — READ, corrected in this commit
 
@@ -169,15 +192,44 @@ The current decoder is in `v2.py`. `DESIGN.md` remains the 2026-11-27 design not
 
 `HANDOFF.md`, the local root `AUDIT.md`, and `lab/out/` are local. A clone cannot see them. The tracked procedure is `AUDIT-PROCEDURE.md`. On this machine they still contain older numbers beside the current status line. The contradictions that would send a later local session to redo work:
 
-- HANDOFF status says 1199 notes and 82.4%. Later HANDOFF paragraphs still quote 77.0%, 63 real leaps, 1209 notes, and weak measures 23 and 26.
-- HANDOFF later paragraphs still say 203 of 218 words were placed and 15 stayed unplaced. Current placement is 218/218 words on 203 lyric tags.
-- HANDOFF still says the listen MP3 is the same audio as `passed-v2d.mp3`. The current listen file is `passed-studio.mp3`, identical to `passed-octave.mp3`.
+- HANDOFF status says 1199 notes and 82.4%. A later HANDOFF paragraph still quotes the 18:32 score, 77.0% and 63 real leaps, and now labels that paragraph historical. The page-card table at the top is the current 21:58 card.
+- An older HANDOFF line said a chorale open wrote 35 notes, the v2 count. Remeasured 2026-12-24 22:14: classic 32, v2 33, missing weights 32. The 35-note claim is REFUTED as a current number. The local HANDOFF line was corrected at 22:21.
+- The current listen file is `passed-studio.mp3`. It matches `passed-octave.mp3` and differs from `passed-v2d.mp3`.
 - Several KEEP reports say the engine was not edited. Later LOOP entries record the engine change and the reconversion.
 - `LEAP-14.md` says KEEP, leaps 14 to 13. The later match search did not adopt that rewrite.
 - Mixed-class and attack-mode rejects were scored on the 81.1% score, not the 82.4% score.
-- `EVENING.md` said `LOOP.md` still opened with the older 93.0 gates. `LOOP.md` gates were rewritten at 22:08 to the current floors.
+- `passed-studio.listen.window.txt` still reports 78.4%. The current listen text is `passed-studio.listen.fixed.txt`, 82.4%.
+- A late audit said measure 19 window chroma is 0.897. Remeasured with the `listen.py` rule, which skips beats with no voiced frames: measure 19 window chroma is 0.907. The 0.897 figure is REFUTED.
 
 This tracked file is the clone's current record. Local reports stay useful on this machine only after their status lines are checked against a fresh remeasure.
+
+### G-16. The listen weak-measure list hides most class misses — TESTED
+
+`listen.py` flags a measure only when sung-missing is at least 35% or window chroma is below 0.55, and it prints at most 12 measures. On the current score that rule prints m.11, m.43, m.37, m.27, m.17, and m.2.
+
+Whole-beat class is missing on 26 heard beats. Those misses fall in 21 measures: 2, 8, 9, 10, 11, 14, 15, 16, 17, 22, 24, 27, 30, 32, 37, 38, 39, 42, 43, 44, and 45. Fifteen of those measures are absent from the printed weak list: 8, 9, 10, 14, 15, 16, 22, 24, 30, 32, 38, 39, 42, 44, and 45.
+
+A clean weak-measure list is not a match. Measure 19 is not a class miss. Its window chroma on the current score is 0.907.
+
+### G-17. The page is mostly eighth notes and repeated pitches — TESTED
+
+999 of 1199 notes are eighth notes. 579 of 1195 consecutive same-voice pairs repeat the same pitch. The shared-syllable rewrite writes a held pitch again on the next attack. This audit did not measure the eighth-note share of a real hymn page. Do not treat 83.3% as a hymn comparison.
+
+Lead is silent on 27 of 392 half-beats. Lead and Baritone are the same pitch on 86 half-beats. 15 notes are outside E major.
+
+### G-18. Twenty half-beats count as chords only because of the rare shapes — TESTED
+
+`v2.is_chord` accepts major, minor, and dominant-seventh shapes, and also diminished, augmented, half-diminished, major-seventh, and diminished-seventh shapes when three or more pitch classes are sounding. On the half-beat grid, 343 half-beats match a common shape, 20 match only a rare shape, and 17 fail both. Clash 4.5 counts the 17. It does not count the 20.
+
+The owner bar is that the parts should never make a complete off chord. This audit did not ask the owner whether those 20 rare chords are acceptable. Do not treat clash 4.5 as proof that every written sonority is a plain chord.
+
+### G-19. Listen chroma follows the vocal stem when `--vocals` is passed — TESTED
+
+The evening listen command passes `--vocals vocals.wav`. `listen.py` then loads that stem for both pitch and chroma. Remeasured 2026-12-24 22:20: vocal-stem alignment is lag -50, chroma 0.824. The same score audio against the full recording is lag -50, chroma 0.818. Quote which audio the chroma number used.
+
+### G-20. `DESIGN.md` still describes classic as the default — READ
+
+The top of `DESIGN.md` says the decoder is now in `v2.py` and the app passes `--engine v2`. Later in the same file, the 2026-11-27 proposal still says classic stays the default until the gates pass, and the 2026-11-28 search note still says the classic engine stays. The command-line default is now `auto`: v2 when the part model is present. The app passes `--engine v2`.
 
 ## Measurement traps
 
@@ -188,6 +240,12 @@ This tracked file is the clone's current record. Local reports stay useful on th
 - Current-engine probes must use `rank3_cover_probe.decode_current`, which ends with `follow_heard_bass_class`. `explain_chord_probe.decode_cached` still uses old 0.2 s slots and stops at `follow_louder_bass`.
 - `test_engine.py --audio` checks length drift. It does not prove the notes match the song.
 - A page-card gain is not a listen gain.
+- Count notes from the JSON report. MusicXML and `.mscz` noteheads include tied continuations. The current score has 1199 JSON notes and 1221 noteheads.
+- `listen.py` weak measures are not the class-miss list. Read G-16.
+- Leap beats in this file are source-note beats. `adjust.py show` prints destination beats.
+- When `--vocals` is passed, listen chroma is the vocal stem against the score audio.
+- `adjust.py show` reprints a sidecar listen file. Check that file's time and percentage before trusting the printed listen line.
+- A MusicXML file with no `<lyric>` tags can still be the current notes. Lyrics are on the `.lyrics.musicxml` file.
 
 ## Current gates
 

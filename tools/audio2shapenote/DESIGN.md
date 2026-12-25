@@ -2,6 +2,7 @@
 
 Status (2026-11-27): design, with feasibility experiments run, including on real singers.
 Later note (2026-12-24): a joint four-part decoder is now in `v2.py`, and the app passes `--engine v2`.
+The command-line default is `auto`: v2 when the part model is present. Sentences below that say classic stays the default are the 2026-11-27 proposal and the 2026-11-28 search note.
 This file is still the 2026-11-27 design note. Current gaps are in `GAPS.md`.
 Newest search result (2026-11-28): model search +7.1 on new singers, short of +10 (below, and
 `lab/results/README.md`).

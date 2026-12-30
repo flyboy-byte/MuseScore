@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **recording → editable shape-note score**. Everything else is upstream MuseScore Studio (C++/Qt/QML, GPL-3.0).
 
 - Current gaps and the audit procedure, tracked in git: `tools/audio2shapenote/GAPS.md` and `tools/audio2shapenote/AUDIT-PROCEDURE.md`.
-- Current state, open work and the test recording: `HANDOFF.md` (local, excluded from git). Read it first when it exists, and remeasure before trusting it.
+- Current state and how to resume: `HANDOFF.md` (committed). Files that are not in git (the test recording, local caches, models) and how to get them back: `tools/audio2shapenote/RESTORE.md`. Remeasure before trusting old numbers.
 - Measured results from 2026-11-28: `tools/audio2shapenote/lab/results/README.md`. Newer song numbers are in `GAPS.md`.
 - `tools/audio2shapenote/DESIGN.md` is the 2026-11-27 design note. The app now passes `--engine v2`; the current decoder is `tools/audio2shapenote/v2.py`.
 - How the transcription engine works, its CLI, settings, accuracy and limits: `tools/audio2shapenote/README.md`.

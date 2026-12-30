@@ -17,7 +17,7 @@ Item 1 is open. Sung pitch class is in the written chord on 122/148 heard beats 
 
 ## Current score, remeasured 2026-12-24 22:14, with a follow-up audit at 22:21
 
-These numbers are from the local score `lab/out/audio-import-run/passed-studio.json`. That file is gitignored. A clone cannot remeasure the song unless the recording and the local caches are present.
+These numbers are from the local score `lab/out/audio-import-run/passed-studio.json`. That file is gitignored. A clone cannot remeasure the song unless the recording and the local caches are present; `RESTORE.md` says how to get them back.
 
 | Check | Value | Tag |
 |---|---|---|

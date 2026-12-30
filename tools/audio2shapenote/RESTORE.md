@@ -47,7 +47,8 @@ Unpack from the repository root:
 
 ```sh
 sha256sum -c ~/musescore-private/SHA256SUMS
-tar --zstd -xf ~/musescore-private/musescore-local-files-2026-12-29.tar.zst
+tar --zstd -xf ~/musescore-private/musescore-local-files-2026-12-29.tar.zst \
+  --exclude=HANDOFF.md --exclude=AUDIT.md --exclude=HANDOFF-history.md   # the archive's old copies; git has the new ones
 ```
 
 Without the archive, everything else still works. Only the song-specific tests and numbers in `GAPS.md` cannot be rerun

@@ -1,6 +1,6 @@
 # Restore: what is not in git, and how to get it back
 
-Written 2026-12-29 when the local checkout (2.1 GB) was parked. GitHub holds all the code and documents. Everything
+Written 2026-12-29 when the local checkout (2.1 GB) was cut to about 1 GB. GitHub holds all the code and documents. Everything
 below is either rebuilt by a command or kept in one private file that is **not** on GitHub (it holds a commercial
 recording, its transcriptions and its lyrics).
 
@@ -17,7 +17,7 @@ git sparse-checkout set tools/audio2shapenote
 
 For the app itself (build, unit tests) use a full clone: see the root `CLAUDE.md`. That is about 600 MB.
 
-## 2. Rebuild the Python environments (about 1 GB, 10 minutes, needs network)
+## 2. Rebuild the Python environments (deleted 2026-12-29; about 1 GB, 10 minutes, needs network)
 
 ```sh
 cd tools/audio2shapenote
@@ -32,8 +32,9 @@ The first lyrics run downloads a Whisper model (`base`, about 150 MB) into `~/.c
 
 ## 3. Files that are only in the private archive
 
-`~/musescore-private/musescore-local-files-2026-12-29.tar.zst` (69 MB, checksum in `SHA256SUMS` beside it).
-Keep a copy somewhere that survives deleting the project folder. It is not for GitHub: it holds copyrighted audio.
+`tools/audio2shapenote/private/musescore-local-files-2026-12-29.tar.zst` (69 MB, checksum in `SHA256SUMS` beside it).
+The folder `private/` is git-ignored, so it exists only on Logan's computer: **a fresh clone does not have it**, and
+deleting the project folder deletes it. It is not for GitHub: it holds copyrighted audio.
 
 | In the archive | Needed for |
 |---|---|
@@ -46,8 +47,8 @@ Keep a copy somewhere that survives deleting the project folder. It is not for G
 Unpack from the repository root:
 
 ```sh
-sha256sum -c ~/musescore-private/SHA256SUMS
-tar --zstd -xf ~/musescore-private/musescore-local-files-2026-12-29.tar.zst \
+sha256sum -c tools/audio2shapenote/private/SHA256SUMS --ignore-missing   # run inside private/ if this complains
+tar --zstd -xf tools/audio2shapenote/private/musescore-local-files-2026-12-29.tar.zst \
   --exclude=HANDOFF.md --exclude=AUDIT.md --exclude=HANDOFF-history.md   # the archive's old copies; git has the new ones
 ```
 
@@ -77,6 +78,7 @@ Do not rerun the 2026-11-28 settings sweep or model search to chase the +10 gate
 
 ## 5. Other things on this computer that are not part of the repo
 
+- Also deleted 2026-12-29 and rebuilt by `setup_engine.py`: `models/UVR-MDX-NET-Voc_FT.onnx`.
 - `~/.local/share/audio2shapenote/` (about 900 MB): the engine copy the installed app uses. Safe to delete; the app's
   `File > Open` then needs `python3 setup_engine.py --user` again.
 - `~/Applications/MuseScore-Studio-5.0.0.2611...AppImage` (the 2026-11-26 CI build). Rebuild from the Actions run or

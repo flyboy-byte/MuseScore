@@ -6,3 +6,4 @@ __pycache__/
 .lyrics-venv/
 models/*
 !models/part-model.npz
+private/
